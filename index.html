@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Juego de Frutas</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to bottom, #87ceeb, #f0f8ff);
+      overflow: hidden;
+    }
+    #game {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .player {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80px;
+      height: 30px;
+      background: brown;
+      border-radius: 10px;
+    }
+    .fruit {
+      position: absolute;
+      top: -40px;
+      font-size: 32px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translateY(100vh); }
+    }
+    #scoreboard {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(255,255,255,0.8);
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+    #controls {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 20px;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      background: #4caf50;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div id="scoreboard">Puntos: <span id="score">0</span> | Vidas: <span id="lives">3</span></div>
+    <div class="player" id="player"></div>
+    <div id="controls">
+      <button onclick="moveLeft()">⬅️</button>
+      <button onclick="moveRight()">➡️</button>
+    </div>
+  </div>
+
+  <script>
+    const game = document.getElementById("game");
+    const player = document.getElementById("player");
+    const scoreEl = document.getElementById("score");
+    const livesEl = document.getElementById("lives");
+
+    let score = 0;
+    let lives = 3;
+    let level = 1;
+    let speed = 3000; // tiempo de caída en ms
+
+    // Movimiento del jugador
+    function moveLeft() {
+      const pos = player.offsetLeft;
+      if (pos > 20) player.style.left = pos - 40 + "px";
+    }
+    function moveRight() {
+      const pos = player.offsetLeft;
+      if (pos < game.clientWidth - player.offsetWidth - 20) {
+        player.style.left = pos + 40 + "px";
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") moveLeft();
+      if (e.key === "ArrowRight") moveRight();
+    });
+
+    // Crear frutas
+    function createFruit() {
+      const fruit = document.createElement("div");
+      fruit.className = "fruit";
+      fruit.textContent = ["🍎","🍌","🍇","🍊","🍉"][Math.floor(Math.random()*5)];
+      fruit.style.left = Math.random() * (game.clientWidth - 40) + "px";
+      fruit.style.animationDuration = speed/1000 + "s";
+
+      game.appendChild(fruit);
+
+      // Detectar caída
+      const fallInterval = setInterval(() => {
+        const fruitRect = fruit.getBoundingClientRect();
+        const playerRect = player.getBoundingClientRect();
+
+        if (
+          fruitRect.bottom >= playerRect.top &&
+          fruitRect.left < playerRect.right &&
+          fruitRect.right > playerRect.left
+        ) {
+          score++;
+          scoreEl.textContent = score;
+          fruit.remove();
+          clearInterval(fallInterval);
+          if (score % 10 === 0) levelUp();
+        }
+
+        if (fruitRect.bottom >= window.innerHeight) {
+          lives--;
+          livesEl.textContent = lives;
+          fruit.remove();
+          clearInterval(fallInterval);
+          if (lives <= 0) gameOver();
+        }
+      }, 50);
+    }
+
+    // Subir nivel
+    function levelUp() {
+      level++;
+      speed = Math.max(1000, speed - 300); // más rápido
+    }
+
+    // Fin del juego
+    function gameOver() {
+      alert("Juego terminado. Puntuación final: " + score);
+      location.reload();
+    }
+
+    // Loop de frutas
+    setInterval(createFruit, 2000);
+  </script>
+</body>
+</html>
